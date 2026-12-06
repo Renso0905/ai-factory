@@ -56,8 +56,8 @@ function slugRoute(route) {
   return cleaned || 'home';
 }
 
-async function captureViewportSnapshot(page, viewport, route, outDir) {
-  const screenshotFile = `${viewport.name}-${slugRoute(route)}.png`;
+async function captureViewportSnapshot(page, viewport, viewLabel, outDir) {
+  const screenshotFile = `${viewport.name}-${slugRoute(viewLabel)}.png`;
   if (outDir) {
     mkdirSync(outDir, { recursive: true });
     await page.screenshot({ path: join(outDir, screenshotFile), fullPage: false });
@@ -408,7 +408,7 @@ async function captureViewportSnapshot(page, viewport, route, outDir) {
 
   return {
     viewport: viewport.name,
-    route,
+    route: viewLabel,
     screenshotFile: outDir ? screenshotFile : undefined,
     ...snapshot,
   };
@@ -441,14 +441,23 @@ async function main() {
   const browser = await chromium.launch();
 
   try {
+    const targetViews =
+      config.views && config.views.length > 0
+        ? config.views
+        : config.routes.map((route) => ({ name: route, route, clicks: [] }));
+
     const snapshots = [];
     for (const vp of config.viewports) {
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
-      for (const route of config.routes) {
-        const url = `http://127.0.0.1:${port}${route.startsWith('/') ? route : `/${route}`}`;
+      for (const view of targetViews) {
+        const url = `http://127.0.0.1:${port}${view.route.startsWith('/') ? view.route : `/${view.route}`}`;
         await page.goto(url, { waitUntil: 'networkidle' });
+        for (const selector of view.clicks) {
+          await page.locator(selector).first().click();
+          await page.waitForTimeout(150);
+        }
         await page.evaluate(() => document.fonts?.ready);
-        snapshots.push(await captureViewportSnapshot(page, vp, route, outDir));
+        snapshots.push(await captureViewportSnapshot(page, vp, view.name, outDir));
       }
       await page.close();
     }

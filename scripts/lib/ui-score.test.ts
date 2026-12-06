@@ -115,3 +115,25 @@ test('ui-score: empirical aesthetics & ergonomics failures reduce humanCraftPct 
   const ids = [...new Set(report.findings.map((f) => f.rule))].sort();
   assert.deepEqual(ids, ['U201', 'U202', 'U203', 'U204', 'U205', 'U206', 'U207', 'U208', 'U209']);
 });
+
+test('ui-score: a failing tab is not hidden by a high-element passing tab', () => {
+  const cfg = parseDesignConfig('{"mode":"enforce","thresholds":{"maxAiLike":15,"minHumanCraft":80}}');
+  const failingHome = makeSnapshot({
+    route: 'home',
+    elements: [
+      makeElement({ selector: 'div.a', isBoxedCard: true, borderRadiusPx: 14 }),
+      makeElement({ selector: 'div.b', isBoxedCard: true, borderRadiusPx: 14 }),
+      makeElement({ selector: 'div.c', isBoxedCard: true, borderRadiusPx: 14 }),
+    ],
+  });
+  const hugeCleanTab = makeSnapshot({
+    route: 'sleep',
+    elements: Array.from({ length: 40 }, (_, i) => makeElement({ selector: `span.s${i}` })),
+  });
+
+  const report = scoreUiAudit([failingHome, hugeCleanTab], cfg);
+  assert.ok(report.totals.aiLikePct <= 15);
+  assert.equal(report.viewports[0].passed, false);
+  assert.equal(report.viewports[1].passed, true);
+  assert.equal(report.passed, false);
+});

@@ -9,6 +9,12 @@ export interface DesignViewport {
   height: number;
 }
 
+export interface DesignView {
+  name: string;
+  route: string;
+  clicks: string[];
+}
+
 export interface DesignConfig {
   mode: DesignMode;
   tokenFiles: string[];
@@ -27,6 +33,7 @@ export interface DesignConfig {
   };
   viewports: DesignViewport[];
   routes: string[];
+  views?: DesignView[];
 }
 
 export const DEFAULT_DESIGN_CONFIG: DesignConfig = {
@@ -181,7 +188,32 @@ export function parseDesignConfig(raw: string): DesignConfig {
 
   const routes = asStringArray(parsed.routes, 'routes', DEFAULT_DESIGN_CONFIG.routes);
 
-  return { mode: mode as DesignMode, tokenFiles, thresholds, geometry, typography, viewports, routes };
+  let views: DesignView[] | undefined;
+  if (parsed.views !== undefined) {
+    if (!Array.isArray(parsed.views) || parsed.views.length === 0) {
+      throw new Error('"views" must be a non-empty array.');
+    }
+    views = parsed.views.map((entry, idx) => {
+      if (!isRecord(entry)) throw new Error(`"views[${idx}]" must be an object.`);
+      if (typeof entry.name !== 'string' || entry.name.trim() === '') {
+        throw new Error(`"views[${idx}].name" must be a non-empty string.`);
+      }
+      const route = entry.route === undefined ? '/' : entry.route;
+      if (typeof route !== 'string' || route.trim() === '') {
+        throw new Error(`"views[${idx}].route" must be a non-empty string.`);
+      }
+      let clicks: string[] = [];
+      if (entry.clicks !== undefined) {
+        if (!Array.isArray(entry.clicks) || !entry.clicks.every((c) => typeof c === 'string' && c.trim().length > 0)) {
+          throw new Error(`"views[${idx}].clicks" must be an array of non-empty strings.`);
+        }
+        clicks = entry.clicks.map((c) => c.trim());
+      }
+      return { name: entry.name.trim(), route: route.trim(), clicks };
+    });
+  }
+
+  return { mode: mode as DesignMode, tokenFiles, thresholds, geometry, typography, viewports, routes, views };
 }
 
 // --- Static design rules (D101-D104, D201-D204) ----------------------------

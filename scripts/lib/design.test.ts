@@ -101,11 +101,19 @@ test('design config: valid minimal and full configs parse cleanly', () => {
       thresholds: { maxAiLike: 10, minHumanCraft: 85 },
       geometry: { style: 'sharp' },
       typography: { requireDisplayFont: false, requireTabularNums: true, minHeadingRatio: 1.8 },
+      views: [
+        { name: 'home', route: '/' },
+        { name: 'workouts', clicks: ["nav.tabs button:has-text('Workouts')"] },
+      ],
     }),
   );
   assert.equal(custom.mode, 'report');
   assert.equal(custom.geometry.maxCardRadiusPx, 4);
   assert.equal(custom.thresholds.maxAiLike, 10);
+  assert.deepEqual(custom.views, [
+    { name: 'home', route: '/', clicks: [] },
+    { name: 'workouts', route: '/', clicks: ["nav.tabs button:has-text('Workouts')"] },
+  ]);
 });
 
 test('design config: invalid configs throw instead of silently passing (D000)', () => {
@@ -115,6 +123,9 @@ test('design config: invalid configs throw instead of silently passing (D000)', 
   assert.throws(() => parseDesignConfig('{"thresholds": {"maxAiLike": 150}}'));
   assert.throws(() => parseDesignConfig('{"geometry": {"style": "rounded-blob"}}'));
   assert.throws(() => parseDesignConfig('{"viewports": []}'));
+  assert.throws(() => parseDesignConfig('{"views": []}'));
+  assert.throws(() => parseDesignConfig('{"views": [{"name": ""}]}'));
+  assert.throws(() => parseDesignConfig('{"views": [{"name": "home", "clicks": [123]}]}'));
 });
 
 // --- Static rules (D101-D104, D201-D204) ----------------------------------
