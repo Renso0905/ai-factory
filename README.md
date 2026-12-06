@@ -14,7 +14,8 @@ First project: [gym-app](https://github.com/Renso0905/gym-app).
 | `.github/workflows/project-ci.yml` | Reusable pipeline projects call: build, typecheck, test, policy check |
 | `.github/workflows/ci.yml` | The factory's own tests |
 | `scripts/policy-check.ts` | Security and architecture validation (rules in `docs/STANDARDS.md`) |
-| `scripts/lib/` | Policy rules and their tests |
+| `scripts/lib/` | Policy rules, deterministic UI craft scoring, and their tests |
+| `tools/ui-audit/` | Opt-in Playwright headless Chromium UI craft audit + PR screenshot capture |
 | `worker/antigravity/` | Antigravity developer instructions and PreToolUse guard hook for projects |
 | `worker/claude/` | Claude Code developer instructions and denied-permission settings (backup) |
 | `docs/` | Architecture, standards, governance, versioning, acceptance evidence |

@@ -40,6 +40,39 @@ jobs:
       - run: npm run lint --if-present
       - run: npm test
       - run: npm run build --if-present
+      - name: Detect opt-in UI craft audit
+        id: ui_audit_detect
+        run: |
+          if [ -f design.config.json ] && [ -f dist/index.html ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check out factory UI audit runner
+        if: steps.ui_audit_detect.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Renso0905/ai-factory
+          ref: ${{ inputs.factory-ref }}
+          path: _factory
+          persist-credentials: false
+      - name: Install Playwright Chromium for UI craft audit
+        if: steps.ui_audit_detect.outputs.enabled == 'true'
+        working-directory: _factory/tools/ui-audit
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run deterministic UI craft audit
+        if: steps.ui_audit_detect.outputs.enabled == 'true'
+        run: node _factory/tools/ui-audit/audit.mjs --dist dist --config design.config.json --out _ui-audit
+      - name: Upload UI craft screenshots and scorecard
+        if: always() && steps.ui_audit_detect.outputs.enabled == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-craft-audit
+          path: _ui-audit
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Runs factory code against the project's files. Project code is never executed here.
   policy:

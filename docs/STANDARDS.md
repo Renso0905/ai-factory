@@ -17,6 +17,17 @@ Rules with an id are checked by `scripts/policy-check.ts` and fail the
 | S002 | No `.env*` (except `.env.example`), `.pem`, `.p12`, `.pfx` or `.key` files |
 | A001 | No import that breaks a boundary declared in the project's `factory.config.json` |
 | A002 | `factory.config.json`, when present, is valid |
+| D000 | `design.config.json`, when present, is valid (opt-in deterministic UI craft QC) |
+| D101 | No default AI display fonts (`Inter`, `Geist`, `Roboto`, or bare `system-ui`) when `typography.requireDisplayFont` is enabled |
+| D102 | No AI palette/surface clichés (indigo/purple/cyan gradients, cold slate + electric blue default pair, excessive `backdrop-filter: blur`) |
+| D103 | No AI marketing copy clichés or sparkle ornament (`✨`, *"supercharge"*, *"seamlessly"*, etc.) in UI source |
+| D104 | No hardcoded raw colors outside declared design token blocks/files |
+| D201 | Declared CSS token system in `:root` (surface/bg, ink/text, accent, >= 4 tokens) |
+| D202 | Distinct display vs. body typography and `font-variant-numeric: tabular-nums` |
+| D203 | Deliberate tactile interaction states (`:focus-visible` and `:active`) |
+| D204 | Corner-radius discipline matching `geometry.maxCardRadiusPx` |
+| U101–U105 | Rendered Playwright AI-like detectors: card-ception, bloated radii, computed AI gradients/blur, default heading fonts, symmetric 3-col filler grids (capped by `thresholds.maxAiLike`) |
+| U201–U209 | Rendered Playwright human-craft & empirical-aesthetics checks: WCAG AA contrast, 44px mobile tap targets, readable line measure/tabular-nums, heading scale, Reinecke & Gajos (2013) color budget, Berlyne/AIM Goldilocks density, Ngo (2003) optical balance, zero overflow, Miniukovich & De Angeli edge alignment (floored by `thresholds.minHumanCraft`) |
 
 `factory.config.json` example: files under `src/lib` may not import React.
 

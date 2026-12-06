@@ -51,6 +51,7 @@ test('antigravity guard: denies edits to protected paths regardless of casing or
     { name: 'edit_file', args: { Path: 'G:\\gym-app\\.github\\workflows\\ci.yml' } },
     { name: 'write_file', args: { Path: 'G:\\gym-app\\.GitHub\\CODEOWNERS' } },
     { name: 'edit_file', args: { Path: 'G:\\gym-app\\factory.config.json' } },
+    { name: 'edit_file', args: { Path: 'G:\\gym-app\\design.config.json' } },
     { name: 'write_file', args: { Path: 'G:\\gym-app\\.claude\\settings.json' } },
     { name: 'edit_file', args: { Path: 'G:\\gym-app\\.agents\\hooks.json' } },
     { name: 'write_to_file', args: { TargetFile: 'G:\\gym-app\\.agents\\guard.mjs' } },

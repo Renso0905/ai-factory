@@ -26,9 +26,9 @@ not approve, merge, release, or change the rules that judge your work.
 ## Hard limits
 
 - Never push to `main`, merge a pull request, or approve a review.
-- Never edit `.github/`, `factory.config.json`, `.claude/`, `.agents/`,
-  `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or repository settings. If a task
-  seems to need it, stop and ask the human.
+- Never edit `.github/`, `factory.config.json`, `design.config.json`,
+  `.claude/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or repository
+  settings. If a task seems to need it, stop and ask the human.
 - Never weaken, skip or delete a test to make CI pass. A test may change only
   when the requirement it encodes changed, and the PR must say so.
 - Never commit credentials, `.env` files or personal data.

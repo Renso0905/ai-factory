@@ -14,7 +14,7 @@ const FILE_TOOLS = new Set([
 ]);
 
 const PROTECTED_DIR_RE = /(?:^|\/)(\.github|\.claude|\.agents)(?:\/|$)/i;
-const PROTECTED_FILE_RE = /(?:^|\/)(factory\.config\.json|agents\.md|claude\.md|gemini\.md)$/i;
+const PROTECTED_FILE_RE = /(?:^|\/)(factory\.config\.json|design\.config\.json|agents\.md|claude\.md|gemini\.md)$/i;
 
 const DENIED_COMMANDS = [
   { re: /\bgh\s+pr\s+merge\b/i, label: 'gh pr merge' },
@@ -30,13 +30,13 @@ const DENIED_COMMANDS = [
 ];
 
 const REDIRECT_TO_PROTECTED_RE =
-  /(?:>>?|\btee\b(?:\s+-a)?)\s*["'`]?[^\s"'`;|&]*(?:(?:\.github|\.claude|\.agents)(?:[/\\]|$|[\s"'`;|&])|(?:factory\.config\.json|agents\.md|claude\.md|gemini\.md)(?:$|[\s"'`;|&]))/i;
+  /(?:>>?|\btee\b(?:\s+-a)?)\s*["'`]?[^\s"'`;|&]*(?:(?:\.github|\.claude|\.agents)(?:[/\\]|$|[\s"'`;|&])|(?:factory\.config\.json|design\.config\.json|agents\.md|claude\.md|gemini\.md)(?:$|[\s"'`;|&]))/i;
 
 const SHELL_MUTATE_CMD_RE =
   /(?:\b(?:rm|del|erase|mv|move|ren|rename|cp|copy|remove-item|set-content|add-content|out-file|move-item|rename-item|copy-item)\b|\bsed\s+-i\b|\bgit\s+(?:rm|mv)\b)/i;
 
 const PROTECTED_IN_CMD_RE =
-  /(?:^|[\s"'`./\\])(?:\.github|\.claude|\.agents)(?:[/\\]|$|[\s"'`;|&])|(?:^|[\s"'`./\\])(?:factory\.config\.json|agents\.md|claude\.md|gemini\.md)(?:$|[\s"'`;|&])/i;
+  /(?:^|[\s"'`./\\])(?:\.github|\.claude|\.agents)(?:[/\\]|$|[\s"'`;|&])|(?:^|[\s"'`./\\])(?:factory\.config\.json|design\.config\.json|agents\.md|claude\.md|gemini\.md)(?:$|[\s"'`;|&])/i;
 
 function toPosix(p) {
   return p.replace(/\\/g, '/');
