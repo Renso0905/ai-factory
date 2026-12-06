@@ -194,7 +194,8 @@ async function captureViewportSnapshot(page, viewport, viewLabel, outDir) {
       const hasBorder = borderW > 0 && st.borderStyle !== 'none';
       const hasShadow = st.boxShadow && st.boxShadow !== 'none';
       const tag = el.tagName.toLowerCase();
-      if (['button', 'input', 'select', 'textarea', 'a', 'label', 'svg', 'path'].includes(tag)) continue;
+      if (['button', 'input', 'select', 'textarea', 'a', 'label', 'nav', 'svg', 'path'].includes(tag)) continue;
+      if (el.closest('nav')) continue;
       if ((hasDistinctBg && (hasBorder || hasShadow || parseFloat(st.borderTopLeftRadius) >= 6)) || (hasBorder && hasShadow)) {
         boxedSet.add(el);
       }
@@ -392,6 +393,73 @@ async function captureViewportSnapshot(page, viewport, viewLabel, outDir) {
     const accentAreaRatio = Math.min(1, accentArea / totalSurfaceArea);
     const quietGroundRatio = Math.max(0, Math.min(1, (quietArea - accentArea) / totalSurfaceArea));
 
+    // Section boxiness (U106/U211) and container hierarchy uniformity (U107/U212)
+    // Count top-level boxed cards (cards not nested inside another boxed card) and unboxed major sections.
+    const topLevelBoxed = [...boxedSet].filter((el) => {
+      let cur = el.parentElement;
+      while (cur) {
+        if (boxedSet.has(cur)) return false;
+        cur = cur.parentElement;
+      }
+      return true;
+    });
+
+    const unboxedSections = [];
+    for (const el of allNodes) {
+      if (boxedSet.has(el)) continue;
+      let insideBox = false;
+      let cur = el.parentElement;
+      while (cur) {
+        if (boxedSet.has(cur)) {
+          insideBox = true;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+      if (insideBox) continue;
+      const tag = el.tagName.toLowerCase();
+      if (!['section', 'article', 'ul', 'ol', 'form', 'header'].includes(tag)) continue;
+      if (el.closest('nav')) continue;
+      const st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 40) continue;
+      // Ignore pure wrappers whose direct visible children are all boxed cards (e.g. <ul class="cards"> or <div class="weekly-stats">)
+      const visibleChildren = [...el.children].filter((ch) => {
+        const cr = ch.getBoundingClientRect();
+        return cr.width > 0 && cr.height > 0;
+      });
+      if (visibleChildren.length > 0 && visibleChildren.every((ch) => boxedSet.has(ch))) continue;
+      // Avoid double-counting nested unboxed sections
+      if (unboxedSections.some((prev) => prev.contains(el))) continue;
+      unboxedSections.push(el);
+    }
+
+    const boxedSectionCount = topLevelBoxed.length;
+    const totalSectionCount = boxedSectionCount + unboxedSections.length;
+
+    // Check if all top-level boxed cards look visually identical (same bg, border color, and vertical padding)
+    let uniformBoxedCards = false;
+    if (topLevelBoxed.length >= 3) {
+      const signatures = new Set(
+        topLevelBoxed.map((el) => {
+          const st = getComputedStyle(el);
+          return `${st.backgroundColor}|${st.borderTopColor}|${st.borderTopWidth}|${Math.round(parseFloat(st.paddingTop) || 0)}`;
+        }),
+      );
+      uniformBoxedCards = signatures.size === 1;
+    }
+
+    // Distinct typography size tiers (separated by >= 2px)
+    const rawSizes = elements
+      .filter((e) => !e.isStructuralNeutral && (e.textCharCount > 0 || e.isHeading))
+      .map((e) => Math.round(e.fontSizePx))
+      .sort((a, b) => b - a);
+    const typeTiers = [];
+    for (const sz of rawSizes) {
+      if (typeTiers.every((t) => Math.abs(t - sz) >= 2)) typeTiers.push(sz);
+    }
+
     return {
       width: vw,
       height: vh,
@@ -402,6 +470,10 @@ async function captureViewportSnapshot(page, viewport, viewLabel, outDir) {
       contentDensityRatio,
       opticalBalance,
       edgeAlignmentRatio,
+      boxedSectionCount,
+      totalSectionCount,
+      uniformBoxedCards,
+      distinctTypeTiers: typeTiers.length,
       elements,
     };
   });

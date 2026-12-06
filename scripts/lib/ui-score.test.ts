@@ -46,6 +46,10 @@ function makeSnapshot(overrides: Partial<ViewportSnapshot> = {}): ViewportSnapsh
     contentDensityRatio: 0.42,
     opticalBalance: 0.88,
     edgeAlignmentRatio: 0.9,
+    boxedSectionCount: 1,
+    totalSectionCount: 4,
+    uniformBoxedCards: false,
+    distinctTypeTiers: 4,
     elements: [
       makeElement({ selector: 'h1', tag: 'h1', isHeading: true, fontFamily: '"Newsreader", serif', fontSizePx: 30, isLargeText: true }),
       makeElement({ selector: 'button.primary', tag: 'button', isInteractive: true, widthPx: 120, heightPx: 46 }),
@@ -56,23 +60,28 @@ function makeSnapshot(overrides: Partial<ViewportSnapshot> = {}): ViewportSnapsh
   };
 }
 
-test('ui-score: crafted viewport passes with 0% AI-like, 100% human-craft, and separate neutral count', () => {
+test('ui-score: crafted viewport passes with 0% AI-like, 100% human-craft, and clean hygiene', () => {
   const cfg = parseDesignConfig('{"mode":"enforce","thresholds":{"maxAiLike":15,"minHumanCraft":80}}');
   const report = scoreUiAudit([makeSnapshot()], cfg);
   assert.equal(report.passed, true);
+  assert.equal(report.totals.hygieneFailures, 0);
   assert.equal(report.totals.aiLikePct, 0);
   assert.equal(report.totals.humanCraftPct, 100);
-  assert.equal(report.totals.neutralCount, 1);
+  // button.primary + div.wrapper are neutral for visual craft (button hygiene still checked)
+  assert.equal(report.totals.neutralCount, 2);
   assert.deepEqual(report.findings, []);
 
   const md = formatAuditMarkdown(report);
   assert.match(md, /UI Craft Audit — PASS/);
-  assert.match(md, /Neutral \(Neither\)/);
+  assert.match(md, /Ergonomic hygiene/);
 });
 
-test('ui-score: AI-like tropes fail maxAiLike threshold (U101-U105)', () => {
+test('ui-score: AI-like tropes fail maxAiLike threshold (U101-U107)', () => {
   const cfg = parseDesignConfig('{"mode":"enforce","thresholds":{"maxAiLike":15,"minHumanCraft":80},"geometry":{"style":"crisp","maxCardRadiusPx":8}}');
   const snap = makeSnapshot({
+    boxedSectionCount: 4,
+    totalSectionCount: 4,
+    uniformBoxedCards: true,
     elements: [
       makeElement({ selector: 'div.inner-card', isBoxedCard: true, insideBoxedCard: true }),
       makeElement({ selector: 'div.blob-card', isBoxedCard: true, borderRadiusPx: 18 }),
@@ -87,11 +96,11 @@ test('ui-score: AI-like tropes fail maxAiLike threshold (U101-U105)', () => {
   assert.equal(report.passed, false);
   assert.ok(report.totals.aiLikePct > 15);
   assert.equal(report.totals.neutralCount, 1);
-  const ids = [...new Set(report.findings.map((f) => f.rule))].sort();
-  assert.deepEqual(ids, ['U101', 'U102', 'U103', 'U104', 'U105']);
+  const aiIds = [...new Set(report.findings.filter((f) => f.bucket === 'aiLike').map((f) => f.rule))].sort();
+  assert.deepEqual(aiIds, ['U101', 'U102', 'U103', 'U104', 'U105', 'U106', 'U107']);
 });
 
-test('ui-score: empirical aesthetics & ergonomics failures reduce humanCraftPct (U201-U209)', () => {
+test('ui-score: hygiene failures (U201, U202, U208) and craft failures (U203-U212) are separated accurately', () => {
   const cfg = parseDesignConfig('{"mode":"enforce","thresholds":{"maxAiLike":15,"minHumanCraft":80}}');
   const snap = makeSnapshot({
     scrollWidth: 420,
@@ -101,6 +110,10 @@ test('ui-score: empirical aesthetics & ergonomics failures reduce humanCraftPct 
     contentDensityRatio: 0.88,
     opticalBalance: 0.4,
     edgeAlignmentRatio: 0.35,
+    boxedSectionCount: 4,
+    totalSectionCount: 4,
+    uniformBoxedCards: true,
+    distinctTypeTiers: 2,
     elements: [
       makeElement({ selector: 'p.faint', contrastRatio: 2.1 }),
       makeElement({ selector: 'button.tiny', tag: 'button', isInteractive: true, widthPx: 28, heightPx: 28 }),
@@ -110,29 +123,50 @@ test('ui-score: empirical aesthetics & ergonomics failures reduce humanCraftPct 
 
   const report = scoreUiAudit([snap], cfg);
   assert.equal(report.passed, false);
-  assert.equal(report.totals.aiLikePct, 0);
+  assert.equal(report.totals.hygieneFailures, 3);
   assert.ok(report.totals.humanCraftPct < 80);
-  const ids = [...new Set(report.findings.map((f) => f.rule))].sort();
-  assert.deepEqual(ids, ['U201', 'U202', 'U203', 'U204', 'U205', 'U206', 'U207', 'U208', 'U209']);
+  const hygieneIds = [...new Set(report.findings.filter((f) => f.bucket === 'hygiene').map((f) => f.rule))].sort();
+  assert.deepEqual(hygieneIds, ['U201', 'U202', 'U208']);
+  const craftIds = [...new Set(report.findings.filter((f) => f.bucket === 'humanCraft').map((f) => f.rule))].sort();
+  assert.deepEqual(craftIds, ['U203', 'U204', 'U205', 'U206', 'U207', 'U209', 'U210', 'U211', 'U212']);
 });
 
-test('ui-score: a failing tab is not hidden by a high-element passing tab', () => {
+test('ui-score: plain leaf text labels do not inflate humanCraftPct or dilute AI-like card fatigue', () => {
+  const cfg = parseDesignConfig('{"mode":"enforce","thresholds":{"maxAiLike":15,"minHumanCraft":80}}');
+  const boxyScreenWithManyPlainLabels = makeSnapshot({
+    route: 'home',
+    boxedSectionCount: 4,
+    totalSectionCount: 4,
+    uniformBoxedCards: true,
+    elements: [
+      makeElement({ selector: 'h1', tag: 'h1', isHeading: true, fontFamily: '"Barlow Condensed", sans-serif', fontSizePx: 32, isLargeText: true }),
+      // 50 plain leaf spans with good contrast must land in Neutral, not pad humanCraftCount
+      ...Array.from({ length: 50 }, (_, i) => makeElement({ selector: `span.label-${i}`, tag: 'span', textCharCount: 10 })),
+    ],
+  });
+
+  const report = scoreUiAudit([boxyScreenWithManyPlainLabels], cfg);
+  assert.equal(report.totals.neutralCount, 50);
+  assert.equal(report.passed, false);
+  assert.ok(report.totals.aiLikePct >= 15, `expected card fatigue not to be diluted, got ${report.totals.aiLikePct}%`);
+});
+
+test('ui-score: a failing tab is not hidden by a clean passing tab', () => {
   const cfg = parseDesignConfig('{"mode":"enforce","thresholds":{"maxAiLike":15,"minHumanCraft":80}}');
   const failingHome = makeSnapshot({
     route: 'home',
-    elements: [
-      makeElement({ selector: 'div.a', isBoxedCard: true, borderRadiusPx: 14 }),
-      makeElement({ selector: 'div.b', isBoxedCard: true, borderRadiusPx: 14 }),
-      makeElement({ selector: 'div.c', isBoxedCard: true, borderRadiusPx: 14 }),
-    ],
+    boxedSectionCount: 4,
+    totalSectionCount: 4,
+    uniformBoxedCards: true,
   });
-  const hugeCleanTab = makeSnapshot({
+  const cleanTab = makeSnapshot({
     route: 'sleep',
-    elements: Array.from({ length: 40 }, (_, i) => makeElement({ selector: `span.s${i}` })),
+    boxedSectionCount: 1,
+    totalSectionCount: 4,
+    uniformBoxedCards: false,
   });
 
-  const report = scoreUiAudit([failingHome, hugeCleanTab], cfg);
-  assert.ok(report.totals.aiLikePct <= 15);
+  const report = scoreUiAudit([failingHome, cleanTab], cfg);
   assert.equal(report.viewports[0].passed, false);
   assert.equal(report.viewports[1].passed, true);
   assert.equal(report.passed, false);

@@ -26,8 +26,9 @@ Rules with an id are checked by `scripts/policy-check.ts` and fail the
 | D202 | Distinct display vs. body typography and `font-variant-numeric: tabular-nums` |
 | D203 | Deliberate tactile interaction states (`:focus-visible` and `:active`) |
 | D204 | Corner-radius discipline matching `geometry.maxCardRadiusPx` |
-| U101–U105 | Rendered Playwright AI-like detectors: card-ception, bloated radii, computed AI gradients/blur, default heading fonts, symmetric 3-col filler grids (capped by `thresholds.maxAiLike`) |
-| U201–U209 | Rendered Playwright human-craft & empirical-aesthetics checks: WCAG AA contrast, 44px mobile tap targets, readable line measure/tabular-nums, heading scale, Reinecke & Gajos (2013) color budget, Berlyne/AIM Goldilocks density, Ngo (2003) optical balance, zero overflow, Miniukovich & De Angeli edge alignment (floored by `thresholds.minHumanCraft`) |
+| U101–U107 | Rendered Playwright AI-like detectors: card-ception, bloated radii, computed AI gradients/blur, default heading fonts, symmetric 3-col filler grids, card fatigue (>65% boxed sections), and flat uniform container hierarchy (capped by `thresholds.maxAiLike`) |
+| U201, U202, U208 | Rendered Playwright ergonomic hygiene gate (must have 0 failures; separated from visual craft so leaf labels do not inflate craft scores): WCAG AA contrast, 44px mobile tap targets, zero horizontal overflow |
+| U203–U207, U209–U212 | Rendered Playwright visual craft & empirical-aesthetics checks: reading measure & `tabular-nums`, heading scale, Reinecke & Gajos (2013) color budget, Berlyne/AIM Goldilocks density, Ngo (2003) optical balance, Miniukovich & De Angeli edge alignment, >= 3 typographic scale tiers, open figure-ground breathing room, and varied section prominence (floored by `thresholds.minHumanCraft`) |
 
 `factory.config.json` example: files under `src/lib` may not import React.
 
