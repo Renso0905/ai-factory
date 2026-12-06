@@ -43,7 +43,7 @@ workflow does not help: a required check that never reports blocks the merge.
 
 | System | V1 status |
 | --- | --- |
-| AI workforce | One developer worker (Claude Code, run locally by the owner) |
+| AI workforce | One developer worker (Antigravity, run locally by the owner; Claude Code kept as backup) |
 | Task orchestration | Deferred. Tasks are GitHub Issues picked up by hand |
 | Quality control | Implemented: tests, typecheck, build, policy checks |
 | Governance | Implemented: rulesets, required checks, Actions restrictions |
@@ -56,8 +56,11 @@ workflow does not help: a required check that never reports blocks the merge.
 1. Create the repository with a `package-lock.json`, `npm test`, and the
    required files from `STANDARDS.md`.
 2. Add the caller workflow from the README.
-3. Copy `worker/claude/CLAUDE.project.md` to `CLAUDE.md` and
-   `worker/claude/settings.json` to `.claude/settings.json`.
+3. Copy `worker/antigravity/AGENTS.project.md` to `AGENTS.md`, and copy
+   `worker/antigravity/hooks.json` and `worker/antigravity/guard.mjs` to
+   `.agents/`. If keeping Claude Code as a backup, add a one-line `CLAUDE.md`
+   containing `@AGENTS.md` and copy `worker/claude/settings.json` to
+   `.claude/settings.json`.
 4. Apply the repository settings listed in `GOVERNANCE.md`.
 
 No factory change is needed to add a project.

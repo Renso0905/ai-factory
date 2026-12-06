@@ -15,7 +15,8 @@ First project: [gym-app](https://github.com/Renso0905/gym-app).
 | `.github/workflows/ci.yml` | The factory's own tests |
 | `scripts/policy-check.ts` | Security and architecture validation (rules in `docs/STANDARDS.md`) |
 | `scripts/lib/` | Policy rules and their tests |
-| `worker/claude/` | AI developer instructions and denied-permission settings for projects |
+| `worker/antigravity/` | Antigravity developer instructions and PreToolUse guard hook for projects |
+| `worker/claude/` | Claude Code developer instructions and denied-permission settings (backup) |
 | `docs/` | Architecture, standards, governance, versioning, acceptance evidence |
 
 ## Using the factory from a project
