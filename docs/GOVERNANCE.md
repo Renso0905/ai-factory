@@ -20,7 +20,7 @@ The factory repository uses the same branch rules with the check `test`.
 
 These need the human owner, never an agent acting alone:
 
-- Anything under `.github/`, `factory.config.json`, `.claude/`
+- Anything under `.github/`, `factory.config.json`, `.agents/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`
 - Repository settings, rulesets, secrets, environments
 - Moving a factory version tag
 - Production releases
