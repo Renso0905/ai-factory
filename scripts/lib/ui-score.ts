@@ -390,7 +390,9 @@ export function scoreUiAudit(snapshots: ViewportSnapshot[], config: DesignConfig
   const aiLikePct = scoredCount === 0 ? 0 : round1((totalAi / scoredCount) * 100);
   const humanCraftPct = scoredCount === 0 ? 100 : round1((totalHuman / scoredCount) * 100);
   const passed =
-    aiLikePct <= config.thresholds.maxAiLike && humanCraftPct >= config.thresholds.minHumanCraft;
+    aiLikePct <= config.thresholds.maxAiLike &&
+    humanCraftPct >= config.thresholds.minHumanCraft &&
+    viewports.every((vp) => vp.passed);
 
   return {
     mode: config.mode,
@@ -428,13 +430,13 @@ export function formatAuditMarkdown(report: UiAuditReport): string {
     '',
     '### Per-Viewport Breakdown',
     '',
-    '| Viewport | Route | AI-like | Human-craft | Neutral | Density | Balance | Overflow |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Viewport | View | Status | AI-like | Human-craft | Neutral | Density | Balance | Overflow |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
 
   for (const vp of report.viewports) {
     lines.push(
-      `| ${vp.viewport} | \`${vp.route}\` | ${vp.aiLikePct}% | ${vp.humanCraftPct}% | ${vp.neutralCount} | ${round1(vp.metrics.contentDensityRatio * 100)}% | ${round1(vp.metrics.opticalBalance)} | ${vp.metrics.hasHorizontalOverflow ? 'YES' : 'no'} |`,
+      `| ${vp.viewport} | \`${vp.route}\` | ${vp.passed ? 'PASS' : 'FAIL'} | ${vp.aiLikePct}% | ${vp.humanCraftPct}% | ${vp.neutralCount} | ${round1(vp.metrics.contentDensityRatio * 100)}% | ${round1(vp.metrics.opticalBalance)} | ${vp.metrics.hasHorizontalOverflow ? 'YES' : 'no'} |`,
     );
   }
 
