@@ -25,20 +25,27 @@ const findings = runPolicy({
   factoryRepo: values['factory-repo'],
 });
 
+const errors = findings.filter((f) => f.severity !== 'warn');
+const warnings = findings.filter((f) => f.severity === 'warn');
+
 const inActions = process.env.GITHUB_ACTIONS === 'true';
 for (const f of findings) {
   const where = f.file ? `${f.file}${f.line ? `:${f.line}` : ''}` : '(repository)';
-  console.log(`${f.rule} ${where} ${f.message}`);
+  const tag = f.severity === 'warn' ? '[warn] ' : '';
+  console.log(`${tag}${f.rule} ${where} ${f.message}`);
   if (inActions) {
+    const level = f.severity === 'warn' ? 'warning' : 'error';
     const props = [f.file && `file=${f.file}`, f.line && `line=${f.line}`, `title=Factory policy ${f.rule}`].filter(Boolean).join(',');
-    console.log(`::error ${props}::${f.message}`);
+    console.log(`::${level} ${props}::${f.message}`);
   }
 }
 
-const summary = findings.length === 0
-  ? `Factory policy (${values.mode}): passed, 0 findings.`
-  : `Factory policy (${values.mode}): FAILED, ${findings.length} finding(s).`;
+const summary = errors.length === 0
+  ? warnings.length === 0
+    ? `Factory policy (${values.mode}): passed, 0 findings.`
+    : `Factory policy (${values.mode}): passed, 0 errors, ${warnings.length} warning(s).`
+  : `Factory policy (${values.mode}): FAILED, ${errors.length} finding(s)${warnings.length > 0 ? `, ${warnings.length} warning(s)` : ''}.`;
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
 
-process.exit(findings.length === 0 ? 0 : 1);
+process.exit(errors.length === 0 ? 0 : 1);

@@ -5,6 +5,8 @@
       "Write(.github/**)",
       "Edit(factory.config.json)",
       "Write(factory.config.json)",
+      "Edit(design.config.json)",
+      "Write(design.config.json)",
       "Edit(.claude/**)",
       "Write(.claude/**)",
       "Bash(gh pr merge:*)",

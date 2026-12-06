@@ -5,6 +5,8 @@ export interface Finding {
   /** Path relative to the checked repository, with forward slashes. */
   file?: string;
   line?: number;
+  /** Defaults to 'error'. Warnings are surfaced without failing the check (e.g. design report mode). */
+  severity?: 'error' | 'warn';
 }
 
 export type Mode = 'project' | 'factory';

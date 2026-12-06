@@ -7,7 +7,7 @@ ai-factory (this repo)            gym-app, future projects
   reusable workflows   <--------  .github/workflows/ci.yml  (calls @v1)
   policy scripts                  application code and tests
   standards, governance           docs/REQUIREMENTS.md, docs/ARCHITECTURE.md
-  worker configuration            factory.config.json (architecture rules)
+  worker configuration            factory.config.json, design.config.json
 ```
 
 The factory supplies machinery. A project supplies product knowledge,

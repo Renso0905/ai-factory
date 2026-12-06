@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkBoundariesInText, parseBoundaries } from './boundaries.ts';
 import type { Boundary } from './boundaries.ts';
+import { checkDesignStatic, parseDesignConfig } from './design.ts';
 import { readText, walk } from './files.ts';
 import { checkSecretFileName, checkSecretsInText } from './secrets.ts';
 import type { Finding, PolicyOptions } from './types.ts';
@@ -36,6 +37,15 @@ export function runPolicy(opts: PolicyOptions): Finding[] {
         boundaries = parseBoundaries(readFileSync(configPath, 'utf8'));
       } catch (err) {
         findings.push({ rule: 'A002', file: 'factory.config.json', message: `Invalid factory.config.json: ${(err as Error).message}` });
+      }
+    }
+    const designPath = join(target, 'design.config.json');
+    if (existsSync(designPath)) {
+      try {
+        const designConfig = parseDesignConfig(readFileSync(designPath, 'utf8'));
+        findings.push(...checkDesignStatic(files, (rel) => readText(target, rel), designConfig));
+      } catch (err) {
+        findings.push({ rule: 'D000', file: 'design.config.json', message: `Invalid design.config.json: ${(err as Error).message}` });
       }
     }
   }
