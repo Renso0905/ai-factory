@@ -201,6 +201,16 @@ test('policy: node_modules is not scanned', (t) => {
   assert.deepEqual(runPolicy({ target: repo, mode: 'project', factoryRepo: FACTORY }), []);
 });
 
+test('policy: Python virtualenv and cache dirs are not scanned', (t) => {
+  const repo = makeRepo({
+    ...GOOD_PROJECT,
+    '.venv/Lib/site-packages/certifi/cacert.pem': 'CERT\n',
+    '__pycache__/mod.cpython-312.pyc': 'BIN\n',
+  });
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  assert.deepEqual(runPolicy({ target: repo, mode: 'project', factoryRepo: FACTORY }), []);
+});
+
 test('policy: factory mode skips project-only rules but still checks workflows', (t) => {
   const repo = makeRepo({ '.github/workflows/ci.yml': 'name: CI\non: push\njobs: {}\n' });
   t.after(() => rmSync(repo, { recursive: true, force: true }));

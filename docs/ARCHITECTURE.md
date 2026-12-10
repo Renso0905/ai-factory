@@ -20,8 +20,10 @@ A pull request in a project triggers the project's `ci.yml`, which calls
 `project-ci.yml` here. Two jobs run:
 
 - **quality** runs the project's own code: `npm ci`, typecheck, lint (if
-  present), tests, build. This code is treated as untrusted, so the job has a
-  read-only token and no secrets.
+  present), tests, build, plus opt-in Python checks (`ruff`, `pytest` when
+  `pyproject.toml` is present) and opt-in UI craft audits (when
+  `design.config.json` is present). This code is treated as untrusted, so the
+  job has a read-only token and no secrets.
 - **policy** checks out the factory at the pinned tag and runs
   `scripts/policy-check.ts` over the project's files. Project code is read,
   never executed, so a project cannot alter the checker that judges it.
