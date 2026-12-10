@@ -13,6 +13,10 @@ on:
         description: Node.js version used to build and test the project.
         type: string
         default: '24'
+      python-version:
+        description: Python version used when the project contains pyproject.toml.
+        type: string
+        default: '3.12'
       factory-ref:
         description: Factory ref the policy scripts are loaded from. Keep equal to the ref this workflow is called at.
         type: string
@@ -26,7 +30,7 @@ jobs:
   quality:
     name: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +44,37 @@ jobs:
       - run: npm run lint --if-present
       - run: npm test
       - run: npm run build --if-present
+      - name: Detect opt-in Python quality checks
+        id: python_detect
+        run: |
+          if [ -f pyproject.toml ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Python for project checks
+        if: steps.python_detect.outputs.enabled == 'true'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+      - name: Install Python dependencies
+        if: steps.python_detect.outputs.enabled == 'true'
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          if grep -qiE '(^|[^a-z0-9_-])torch([^a-z0-9_-]|$)' pyproject.toml; then
+            .venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -e ".[dev]"
+          else
+            .venv/bin/pip install -e ".[dev]"
+          fi
+      - name: Run Python lint and tests
+        if: steps.python_detect.outputs.enabled == 'true'
+        run: |
+          if [ -x .venv/bin/ruff ]; then
+            .venv/bin/ruff check .
+          fi
+          .venv/bin/pytest
       - name: Detect opt-in UI craft audit
         id: ui_audit_detect
         run: |
